@@ -1,4 +1,4 @@
-// 손가락으로 쓰는 새해 소원 불꽃. 글씨와 소리는 이 기기 밖으로 나가지 않는다
+// 손가락으로 쓰는 새해 소원 불꽃. 쓴 글씨는 이 기기 밖으로 나가지 않는다
 const $=i=>document.getElementById(i),R=Math.random,TAU=Math.PI*2,now=()=>performance.now()/1000;
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,gauss=()=>(R()+R()+R()+R()-2)*.86,ease=t=>1-Math.pow(1-cl(t),3);
 const layer=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,w|0);c.height=Math.max(1,h|0);return[c,c.getContext('2d')];};
@@ -70,8 +70,8 @@ function drawText(x,e,live=true){const T=text;if(e<SWT[0][0])return;
  const br=.94+.06*Math.sin(S.t*2.1);x.imageSmoothingQuality='high';x.globalCompositeOperation='lighter';[.5,.85,1].forEach((a,i)=>{x.globalAlpha=a*br;x.drawImage(T.gl[i][0],0,T.top,W,T.h);});x.globalAlpha=1;x.globalCompositeOperation='source-over';x.drawImage(T.lt[0],0,T.top);
  x.globalCompositeOperation='lighter';x.fillStyle='#fff';T.stars.forEach(([a,b,r],i)=>{const k=cl((e-1.8-i*.25)/.35);if(!k)return;const z=r*k*(1+.7*Math.sin(k*Math.PI))*(.86+.14*Math.sin(S.t*(2.2+i*.4)+i*2)),q=r*5*k;x.globalAlpha=.55;x.drawImage(sprite,a-q/2,T.top+b-q/2,q,q);x.globalAlpha=1;star(x,a,T.top+b,z);});}
 
-// ---- 후 불어서 끄기
-function blow(X=W/2,Z=H*.94){if(S.mode!=='end'||S.blow||now()-S.done<3.8)return;mic.stop();const[c,x]=layer(W,H);x.fillStyle='#000';x.fillRect(0,0,W,H);scene(x,now()-S.done);bloom(x,1);
+// ---- 꾹 눌러서 끄기. 누른 곳부터 불씨로 날아간다
+function blow(X=W/2,Z=H*.94){if(S.mode!=='end'||S.blow||now()-S.done<3.8)return;const[c,x]=layer(W,H);x.fillStyle='#000';x.fillRect(0,0,W,H);scene(x,now()-S.done);bloom(x,1);
  const st=6,w=W/st|0,h=H/st|0,g=layer(w,h)[1];g.drawImage(c,0,0,w,h);const d=g.getImageData(0,0,w,h).data,L=[];
  for(let y=0;y<h;y++)for(let i=0;i<w;i++){const a=(y*w+i)*4,v=d[a]*.3+d[a+1]*.59+d[a+2]*.11;if(v<5||v<16&&(i+y)%2)continue;const px=i*st+3,py=y*st+3,q=Math.hypot(px-X,py-Z);L.push([.15+q/(H*.95)+Math.sin(px*.011/s+py*.017/s)*.08+R()*.2,px,py,v]);}
  L.sort((a,b)=>a[0]-b[0]);S.bursts=[];S.blow={t:now(),X,Z,c,x,L,i:0,smoke:[],end:L.length?L.at(-1)[0]:1};S.flash=0;ui();}
@@ -82,17 +82,6 @@ function blowStep(x,t,dt){const b=S.blow,u=t-b.t;b.x.globalCompositeOperation='s
  const f=(1-.34*Math.exp(-u*1.2)*(.5+.5*Math.sin(u*47)*Math.sin(u*19+1)))*(1-ease((u-b.end+.25)/.5));x.globalCompositeOperation='lighter';if(f>.004){x.globalAlpha=f;x.drawImage(b.c,0,0);}
  for(const z of b.smoke){const a=t-z.t,q=a/2.6;if(q>1)continue;const r=z.r*(1+q*2.6);x.globalAlpha=.05*Math.sin(Math.PI*Math.min(1,q*1.15+.04))*(1-q*.4);x.drawImage(puff,z.x+z.s*a+Math.sin(a*2+z.p)*14*q*s-r,z.y-z.v*a-r,r*2,r*2);}x.globalAlpha=1;
  if(!b.over&&u>b.end+.7){b.over=true;S.mode='sent';ui();}}
-// 마이크는 불 때만 켜고, 숨소리 크기만 잰 뒤 바로 끈다
-const mic={on:false,async start(){if(mic.on)return;mic.on=true;tip('blow at your phone');const A=mic.ac=new(window.AudioContext||window.webkitAudioContext)();A.resume?.();try{
-  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});if(S.mode!=='end'||S.blow||!mic.on||mic.ac!==A){st.getTracks().forEach(k=>k.stop());return;}mic.st=st;
-  A.resume?.();const an=mic.an=A.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.3;A.createMediaStreamSource(st).connect(an);mic.f=new Uint8Array(an.frequencyBinCount);mic.t0=now();mic.base=null;mic.hold=0;
- }catch{mic.stop();if(S.mode==='end'&&!S.blow){tip('hold the screen to blow it out');$('blow').hidden=true;}}},
- stop(){mic.on=false;mic.st?.getTracks().forEach(k=>k.stop());mic.ac?.close?.().catch(()=>{});mic.st=mic.ac=mic.an=null;},
- step(dt){if(!mic.an)return;mic.an.getByteFrequencyData(mic.f);const hz=mic.ac.sampleRate/1024,avg=(a,b)=>{let v=0,n=0;for(let i=a/hz|0;i<=b/hz;i++){v+=mic.f[i];n++;}return v/n/255;};
-  // 숨소리는 낮은 소리부터 중간 소리까지 고르게 크다. 말소리는 띄엄띄엄 크다
-  const lo=avg(60,500),mi=avg(500,2500);mic.lv=lo;if(now()-mic.t0<.35){mic.base=Math.min(mic.base??1,lo);return;}
-  mic.base=Math.min(.55,mix(mic.base??lo,lo,lo<mic.base?.2:.002));mic.hold=lo>Math.max(.5,mic.base+.2)&&mi>.22?mic.hold+dt:Math.max(0,mic.hold-dt*2);if(mic.hold>.22)blow();}};
-
 // ---- 한 장면
 function place(e){const[a,b,c,d]=S.box,u=ease((e-.15)/1.1),z=mix(1,Math.min(1.3,CW*.8/Math.max(c-a,1),H*.27/Math.max(d-b,1)),u);S.M=[z,mix((a+c)/2,W/2,u)-(a+c)/2*z,mix((b+d)/2,H*.27,u)-(b+d)/2*z];}
 function put(g,k){g.save();g.scale(k,k);if(S.M)g.transform(S.M[0],0,0,S.M[0],S.M[1],S.M[2]);g.drawImage(ink,0,0);g.restore();}
@@ -116,7 +105,7 @@ function frame(dt){S.t+=dt;const t=now(),x=cx,e=S.mode==='end'||S.blow?t-S.done:
  if(S.mode==='intro')showDemo(x,dt);
  x.globalCompositeOperation='lighter';x.drawImage(fx,0,0);if(e>=0&&!S.blow)drawText(x,e);bloom(x,wob);if(pen.on)head(x,pen.x,pen.y);
  if(S.flash>.01){x.globalAlpha=S.flash*.15;x.fillStyle=HEAT[2];x.fillRect(0,0,W,H);x.globalAlpha=1;S.flash*=Math.exp(-dt*5);}
- if(S.mode==='end'&&!S.blow){if(!S.ready&&e>4.1){S.ready=true;ui();makePic();}mic.step(dt);if(hold&&t-hold.t>.45){const h=hold;hold=null;blow(h.x,h.y);}}}
+ if(S.mode==='end'&&!S.blow){if(!S.ready&&e>4.1){S.ready=true;ui();makePic();}if(hold&&t-hold.t>.45){const h=hold;hold=null;blow(h.x,h.y);}}}
 
 // ---- 이미지로 남기기. 세로 1080x1920
 let pic=null,picUrl=null;
@@ -131,11 +120,11 @@ async function save(){if(!pic)return;const f=new File([pic],'my-2027-wish.jpg',{
 
 // ---- 버튼과 안내
 function tip(m=''){if(m)$('tip').textContent=m;$('tip').classList.toggle('on',!!m);}
-function ui(){const w=S.mode==='write'&&S.strokes.length>0,e=S.mode==='end'&&S.ready&&!S.blow,z=S.mode==='sent';$('intro').classList.toggle('on',S.mode==='intro');$('sent').classList.toggle('on',z);$('undo').hidden=$('done').hidden=!w;$('blow').hidden=!e;$('save').hidden=!(e||z);$('again').hidden=!z;tip(e?'make a wish, then blow or hold the screen':'');}
+function ui(){const w=S.mode==='write'&&S.strokes.length>0,e=S.mode==='end'&&S.ready&&!S.blow,z=S.mode==='sent';$('intro').classList.toggle('on',S.mode==='intro');$('sent').classList.toggle('on',z);$('undo').hidden=$('done').hidden=!w;$('save').hidden=!(e||z);$('again').hidden=!z;tip(e?'make a wish, then hold the screen':'');}
 function finish(){if(S.mode!=='write'||!S.strokes.length)return;up();S.mode='end';S.ready=false;S.done=now();S.flash=calm?0:1;S.box=box();resetText();
  for(const k of S.strokes)for(let i=0;i<k.p.length;i+=3){const a=R()*TAU,v=(120+R()*420)*s;add(k.p[i][0],k.p[i][1],Math.cos(a)*v,Math.sin(a)*v,.5+R()*.8,0,2.4,260);}
  S.bursts=[[0,.2,.2],[.18,.82,.16],[.55,.4,.1],[.8,.7,.42],[1.25,.14,.46],[1.6,.86,.3],[2.4,.24,.14]].map(([d,x,y],i)=>({d,x:x*W,y:y*H,c:i%3}));ui();}
-function reset(){mic.stop();hold=null;pic=null;Object.assign(S,{mode:'write',strokes:[],bursts:[],M:null,blow:null,ready:false});pen.on=false;redraw();resetText();ui();}
+function reset(){hold=null;pic=null;Object.assign(S,{mode:'write',strokes:[],bursts:[],M:null,blow:null,ready:false});pen.on=false;redraw();resetText();ui();}
 let hold=null;const at=e=>[e.clientX*D,e.clientY*D];
 function up(){if(!pen.on)return;pen.on=false;pen.id=null;const k=S.strokes.at(-1),l=k.p.at(-1);if(k.p.length<3)for(const o of[.8,1.6])k.p.push([l[0]+o*s,l[1]+o*s,R()*1e9|0]);k.p.push([l[0]+.1,l[1]+.1,R()*1e9|0]);grow(k);}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();const[x,y]=at(e);if(S.mode==='end'){if(S.ready&&!S.blow)hold={x,y,t:now()};return;}if(S.mode==='sent'||pen.on)return;if(S.mode==='intro'){S.mode='write';demo.length=0;}
@@ -143,9 +132,8 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();const[x,y]=at(e);if(S.m
 cv.addEventListener('pointermove',e=>{if(!pen.on||e.pointerId!==pen.id)return;const k=S.strokes.at(-1),ev=e.getCoalescedEvents?.()||[];for(const q of ev.length?ev:[e]){const[x,y]=at(q);pen.x=mix(pen.x,x,.62);pen.y=mix(pen.y,y,.62);const l=k.p.at(-1);if(Math.hypot(pen.x-l[0],pen.y-l[1])>3*s)k.p.push([pen.x,pen.y,R()*1e9|0]);}grow(k);});
 for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{hold=null;if(e.pointerId===pen.id)up();});
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});document.addEventListener('contextmenu',e=>{if(e.target.tagName!=='IMG')e.preventDefault();});
-$('done').onclick=finish;$('undo').onclick=()=>{S.strokes.pop();redraw();ui();};$('again').onclick=reset;$('blow').onclick=()=>mic.start();$('save').onclick=save;$('close').onclick=()=>$('pic').classList.remove('on');
+$('done').onclick=finish;$('undo').onclick=()=>{S.strokes.pop();redraw();ui();};$('again').onclick=reset;$('save').onclick=save;$('close').onclick=()=>$('pic').classList.remove('on');
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(Math.round(innerWidth*D)!==W||Math.abs(innerHeight*D-H)>2)size();},120);});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)mic.stop();});
 
 let last=now(),fps=60;function loop(){const t=now(),dt=Math.min(.06,t-last);last=t;fps=mix(fps,1/Math.max(dt,.001),.05);frame(dt);requestAnimationFrame(loop);}
-document.fonts.load('100px "Pinyon Script"').catch(()=>{}).then(()=>{size();ui();loop();window.wish={S,P,pen,mic,blow,get fps(){return fps;},get pic(){return pic;}};});
+document.fonts.load('100px "Pinyon Script"').catch(()=>{}).then(()=>{size();ui();loop();window.wish={S,P,pen,blow,get fps(){return fps;},get pic(){return pic;}};});
