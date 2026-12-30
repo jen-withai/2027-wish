@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>write your 2027 wish</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070305">
+<meta name="description" content="Write a wish with a sparkler, then blow it out.">
+<style>
+@font-face{font-family:"Pinyon Script";src:url(PinyonScript-Regular.ttf);font-display:block}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#070305;color:#fff;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.say{position:absolute;left:24px;right:24px;text-align:center;pointer-events:none;opacity:0;transition:opacity .6s}
+#intro{top:13%}
+#intro b{display:block;font:400 54px/1.05 "Pinyon Script",cursive;color:#fff1ea;text-shadow:0 0 22px rgba(255,106,128,.75)}
+#intro span,#tip{color:rgba(255,236,230,.78)}
+#intro b{word-spacing:.12em}
+#intro span{display:block;margin-top:14px}
+#tip{bottom:calc(env(safe-area-inset-bottom) + 108px)}
+#sent{top:36%}
+#sent b{display:block;font:400 58px/1.05 "Pinyon Script",cursive;color:#fff1ea;text-shadow:0 0 22px rgba(255,106,128,.75)}
+#sent a{display:inline-block;margin-top:10px;padding:12px;color:rgba(255,236,230,.8);text-decoration:none}
+.on{opacity:1}#sent.on a{pointer-events:auto}
+#bar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 34px);display:flex;justify-content:center;gap:10px;pointer-events:none}
+button{font:500 16px/1 inherit;font-family:inherit;height:50px;padding:0 26px;border-radius:25px;border:1px solid rgba(255,226,218,.3);background:rgba(20,8,12,.55);color:#fff;cursor:pointer;touch-action:manipulation;pointer-events:auto;transition:transform .12s,background .2s}
+button.go{background:#fff1ea;border-color:#fff1ea;color:#3a0d18}
+button:active{transform:scale(.95)}button:focus-visible{outline:2px solid #ff8f80;outline-offset:3px}
+button[hidden]{display:none}
+#pic{position:absolute;inset:0;background:rgba(7,3,5,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}
+#pic.on{display:flex}#pic img{max-width:78%;max-height:72%;border-radius:10px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#pic p{margin:0;color:rgba(255,236,230,.85)}
+</style>
+<canvas id="c"></canvas>
+<div id="intro" class="say"><b>write your<br>2027 wish</b><span>use your finger like a sparkler</span></div>
+<div id="tip" class="say" aria-live="polite"></div>
+<div id="sent" class="say"><b>wish made</b><a href="https://www.instagram.com/jen.withai/" target="_blank" rel="noopener">made by @jen.withai</a></div>
+<div id="bar"><button id="undo" hidden>undo</button><button id="save" hidden>save</button><button id="again" hidden>write again</button><button id="done" class="go" hidden>done</button><button id="blow" class="go" hidden>blow it out</button></div>
+<div id="pic"><img alt="your wish written in sparks"><p>hold the picture to save it</p><button id="close">close</button></div>
+<script type="module" src="wish.js?v=3"></script>
+</html>
